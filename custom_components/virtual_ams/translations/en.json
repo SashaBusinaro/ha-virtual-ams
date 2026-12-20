@@ -133,7 +133,7 @@
       "message": "No spool is loaded on the printer and no valid spool name/color was provided."
     },
     "invalid_color": {
-      "message": "Invalid color hex value '{color}'. Expected #RRGGBB or #RRGGBBAA format."
+      "message": "Invalid color hex value {color}. Expected #RRGGBB or #RRGGBBAA format."
     },
     "no_fingerprint": {
       "message": "No fingerprint was specified and no spool is currently loaded."
@@ -142,7 +142,7 @@
       "message": "At least one field to update must be provided."
     },
     "spool_not_found": {
-      "message": "Spool '{fingerprint}' was not found in the inventory."
+      "message": "Spool {fingerprint} was not found in the inventory."
     }
   }
 }

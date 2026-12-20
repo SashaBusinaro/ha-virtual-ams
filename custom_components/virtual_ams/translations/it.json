@@ -133,7 +133,7 @@
       "message": "Nessuna bobina è caricata sulla stampante e non sono stati forniti nome e colore validi."
     },
     "invalid_color": {
-      "message": "Valore colore hex non valido '{color}'. Formato atteso: #RRGGBB o #RRGGBBAA."
+      "message": "Valore colore hex non valido {color}. Formato atteso: #RRGGBB o #RRGGBBAA."
     },
     "no_fingerprint": {
       "message": "Nessun fingerprint specificato e nessuna bobina attualmente caricata."
@@ -142,7 +142,7 @@
       "message": "È necessario specificare almeno un campo da aggiornare."
     },
     "spool_not_found": {
-      "message": "La bobina '{fingerprint}' non è stata trovata nell'inventario."
+      "message": "La bobina {fingerprint} non è stata trovata nell'inventario."
     }
   }
 }
