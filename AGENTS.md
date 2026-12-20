@@ -16,7 +16,10 @@ management (Virtual AMS). The integration source lives in `custom_components/vir
 - **Never edit `.release-please-manifest.json`** — same reason.
 - **Use Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`,
   `perf:`, `ci:`, `test:`). Bumps and changelog entries depend on the prefix.
-  See README "Releases (release-please)" for the bump table.
+  For breaking changes, always place the description on the **same line** as
+  `BREAKING CHANGE: <description>` (never leave `BREAKING CHANGE:` empty with
+  bullets on following lines, or `release-please` renders an empty `* ` bullet
+  in `CHANGELOG.md` and release notes).
 - **Pin Ruff only in `.pre-commit-config.yaml`** — do not add `ruff` to `requirements.txt`.
 - **Avoid Recorder database bloat** — exclude high-cardinality or large dict/list
   attributes (such as `spools` on the inventory sensor) from Recorder history using
