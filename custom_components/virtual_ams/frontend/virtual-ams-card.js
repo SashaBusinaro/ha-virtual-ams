@@ -51,8 +51,8 @@ const TRANSLATIONS = {
     save_update: "Update",
     edit_title: "Edit",
     delete_title: "Delete",
+    confirm_delete_title: "Click again to confirm",
     unknown_spool: "Unknown",
-    delete_confirm: (name) => `Remove "${name}" from inventory?`,
     error_msg: (msg) => `Error: ${msg}`,
     description: "Manage your Bambulab filament inventory",
   },
@@ -80,8 +80,8 @@ const TRANSLATIONS = {
     save_update: "Aggiorna",
     edit_title: "Modifica",
     delete_title: "Elimina",
+    confirm_delete_title: "Clicca ancora per confermare",
     unknown_spool: "Sconosciuta",
-    delete_confirm: (name) => `Rimuovere "${name}" dall'inventario?`,
     error_msg: (msg) => `Errore: ${msg}`,
     description: "Gestisci il tuo inventario filamenti Bambulab",
   },
@@ -136,7 +136,7 @@ class VirtualAmsCardEditor extends HTMLElement {
       this.shadowRoot.innerHTML = `<ha-form></ha-form>`;
       const form = this.shadowRoot.querySelector("ha-form");
       form.addEventListener("value-changed", (ev) => {
-        this._emitConfig(ev.detail.value);
+        this._emitConfig({ ...this._config, ...ev.detail.value });
       });
       this._formAttached = true;
     }
@@ -287,8 +287,19 @@ const STYLES = `
     display: flex; align-items: center; transition: background 0.15s, color 0.15s;
   }
   .icon-btn:hover { background: var(--secondary-background-color); color: var(--primary-text-color); }
-  .icon-btn.danger:hover { background: var(--error-color, #f44336); color: #fff; }
+  .icon-btn.danger:hover,
+  .icon-btn.danger.confirm-active { background: var(--error-color, #f44336); color: #fff; }
   .icon-btn ha-icon { --mdc-icon-size: 17px; }
+
+  /* Error banner */
+  .error-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; margin-bottom: 12px; border-radius: 8px;
+    background: rgba(var(--rgb-error-color, 244,67,54), 0.12);
+    color: var(--error-color, #f44336);
+    font-size: 0.84em;
+  }
+  .error-banner-text { flex: 1; min-width: 0; word-break: break-word; }
   .empty-inv {
     text-align: center; padding: 20px;
     color: var(--secondary-text-color); font-size: 0.88em;
@@ -320,6 +331,8 @@ class VirtualAmsCard extends HTMLElement {
     this._formMode = null; // null | "register" | "edit"
     this._editFingerprint = null;
     this._formData = {};
+    this._confirmDeleteFp = null;
+    this._errorMsg = null;
   }
 
   setConfig(config) {
@@ -330,6 +343,10 @@ class VirtualAmsCard extends HTMLElement {
   }
 
   getCardSize() { return 4; }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
 
   set hass(hass) {
     const oldHass = this._hass;
@@ -463,6 +480,15 @@ class VirtualAmsCard extends HTMLElement {
           <span class="card-title">Virtual AMS</span>
         </div>
 
+        ${this._errorMsg ? `
+          <div class="error-banner" role="alert">
+            <span class="error-banner-text">${this._esc(this._errorMsg)}</span>
+            <button class="icon-btn danger" id="btn-dismiss-error" aria-label="Dismiss">
+              <ha-icon icon="mdi:close"></ha-icon>
+            </button>
+          </div>
+        ` : ""}
+
         <!-- Active spool -->
         <div class="active-section">
           <div class="section-label">${this._t("loaded_spool")}</div>
@@ -589,6 +615,7 @@ class VirtualAmsCard extends HTMLElement {
   _buildInventoryItem(spool, isActive) {
     const pct = this._weightPct(spool.weight, spool.initial_weight);
     const fillColor = weightBarColor(pct);
+    const isConfirming = this._confirmDeleteFp === spool.fingerprint;
     return `
       <div class="inv-item ${isActive ? "active" : ""}">
         <div class="color-dot" style="background:${hexToRgba(spool.color_hex)}"></div>
@@ -605,8 +632,8 @@ class VirtualAmsCard extends HTMLElement {
           <button class="icon-btn" data-action="edit" data-fp="${this._esc(spool.fingerprint)}" title="${this._t("edit_title")}">
             <ha-icon icon="mdi:pencil-outline"></ha-icon>
           </button>
-          <button class="icon-btn danger" data-action="delete" data-fp="${this._esc(spool.fingerprint)}" title="${this._t("delete_title")}">
-            <ha-icon icon="mdi:delete-outline"></ha-icon>
+          <button class="icon-btn danger ${isConfirming ? "confirm-active" : ""}" data-action="delete" data-fp="${this._esc(spool.fingerprint)}" title="${isConfirming ? this._t("confirm_delete_title") : this._t("delete_title")}">
+            <ha-icon icon="${isConfirming ? "mdi:check" : "mdi:delete-outline"}"></ha-icon>
           </button>
         </div>
       </div>
@@ -620,6 +647,11 @@ class VirtualAmsCard extends HTMLElement {
   _attachListeners() {
     const root = this.shadowRoot;
 
+    root.getElementById("btn-dismiss-error")?.addEventListener("click", () => {
+      this._errorMsg = null;
+      this._render();
+    });
+
     root.getElementById("btn-open-register")?.addEventListener("click", () => {
       const active = this._getActiveSpool();
       if (active?.in_inventory && active?.fingerprint) {
@@ -630,6 +662,8 @@ class VirtualAmsCard extends HTMLElement {
         this._editFingerprint = null;
       }
       this._formData = {};
+      this._confirmDeleteFp = null;
+      this._errorMsg = null;
       this._render();
     });
 
@@ -637,6 +671,8 @@ class VirtualAmsCard extends HTMLElement {
       this._formMode = null;
       this._editFingerprint = null;
       this._formData = {};
+      this._confirmDeleteFp = null;
+      this._errorMsg = null;
       this._render();
     });
 
@@ -647,6 +683,8 @@ class VirtualAmsCard extends HTMLElement {
         this._formMode = "edit";
         this._editFingerprint = btn.dataset.fp;
         this._formData = {};
+        this._confirmDeleteFp = null;
+        this._errorMsg = null;
         this._render();
       });
     });
@@ -707,19 +745,19 @@ class VirtualAmsCard extends HTMLElement {
   }
 
   async _handleDelete(fingerprint) {
-    const inventory = this._getInventory();
-    const spool = inventory[fingerprint];
-    const name = spool?.friendly_name || spool?.name || fingerprint;
-    const lang = (this._hass?.locale?.language || "en").split("-")[0];
-    const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    const confirmMsg = dict.delete_confirm
-      ? dict.delete_confirm(name)
-      : TRANSLATIONS.en.delete_confirm(name);
-    if (!confirm(confirmMsg)) return;
+    this._errorMsg = null;
+    if (this._confirmDeleteFp !== fingerprint) {
+      this._confirmDeleteFp = fingerprint;
+      this._render();
+      return;
+    }
+    this._confirmDeleteFp = null;
     await this._callService("remove_spool", { fingerprint });
+    this._render();
   }
 
   async _callService(service, data) {
+    this._errorMsg = null;
     try {
       await this._hass.callService(_DOMAIN, service, data);
       return true;
@@ -730,7 +768,15 @@ class VirtualAmsCard extends HTMLElement {
       const errMsg = dict.error_msg
         ? dict.error_msg(err.message || err)
         : TRANSLATIONS.en.error_msg(err.message || err);
-      alert(errMsg);
+      this._errorMsg = errMsg;
+      this._render();
+      this.dispatchEvent(
+        new CustomEvent("hass-notification", {
+          detail: { message: errMsg },
+          bubbles: true,
+          composed: true,
+        })
+      );
       return false;
     }
   }

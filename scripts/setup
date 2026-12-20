@@ -1,16 +1,26 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-if [ -d "venv" ] && ! venv/bin/python --version &>/dev/null; then
-    echo "Recreating venv (platform mismatch detected)..."
-    rm -rf venv
+PYTHON_BIN="$(command -v python3.14 || command -v python3)"
+TARGET_MM="$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+
+if [ "$TARGET_MM" != "3.14" ]; then
+    echo "Warning: Python 3.14 not found; falling back to $PYTHON_BIN (Python $TARGET_MM)." >&2
+fi
+
+if [ -d "venv" ]; then
+    VENV_MM="$(venv/bin/python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || true)"
+    if [ "$VENV_MM" != "$TARGET_MM" ]; then
+        echo "Recreating venv (platform or Python version mismatch detected)..."
+        rm -rf venv
+    fi
 fi
 
 if [ ! -d "venv" ]; then
-    python3 -m venv venv
+    "$PYTHON_BIN" -m venv venv
 fi
 
 venv/bin/pip install --requirement requirements.txt

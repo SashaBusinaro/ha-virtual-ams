@@ -1,6 +1,9 @@
 {
   "domain": "virtual_ams",
   "name": "Virtual AMS",
+  "after_dependencies": [
+    "bambu_lab"
+  ],
   "codeowners": [
     "@SashaBusinaro"
   ],

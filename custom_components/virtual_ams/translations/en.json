@@ -34,6 +34,9 @@
         }
       }
     },
+    "error": {
+      "duplicate_sensors": "Each sensor must be a different entity."
+    },
     "abort": {
       "already_configured": "Virtual AMS is already configured."
     }
@@ -43,9 +46,103 @@
       "active_spool": {
         "name": "Active Spool"
       },
+      "active_spool_weight": {
+        "name": "Active Spool Weight"
+      },
       "inventory": {
         "name": "Inventory"
       }
+    }
+  },
+  "services": {
+    "register_spool": {
+      "name": "Register Spool",
+      "description": "Registers or updates a spool in the inventory. If name and color_hex are omitted, they are auto-detected from the spool currently loaded on the printer.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Raw spool name (e.g. \"Bambu PLA Basic\"). Auto-detected if omitted."
+        },
+        "color_hex": {
+          "name": "Color Hex",
+          "description": "Color in RRGGBBAA hex format (e.g. FFFFFFFF). Auto-detected if omitted."
+        },
+        "material": {
+          "name": "Material",
+          "description": "Filament material (e.g. PLA, PETG, ABS)."
+        },
+        "weight": {
+          "name": "Weight (g)",
+          "description": "Current spool weight in grams."
+        },
+        "initial_weight": {
+          "name": "Initial Weight (g)",
+          "description": "Full spool weight in grams. Defaults to weight if not specified."
+        },
+        "friendly_name": {
+          "name": "Display Name",
+          "description": "Custom display name. Auto-generated from name + color if omitted."
+        }
+      }
+    },
+    "update_spool": {
+      "name": "Update Spool",
+      "description": "Updates weight, material, or display name of an existing spool. Fingerprint defaults to the currently loaded spool if omitted.",
+      "fields": {
+        "fingerprint": {
+          "name": "Fingerprint",
+          "description": "Spool identifier (name_#COLORHEX). Defaults to current spool."
+        },
+        "weight": {
+          "name": "Weight (g)",
+          "description": "New current weight in grams."
+        },
+        "initial_weight": {
+          "name": "Initial Weight (g)",
+          "description": "New full spool weight in grams."
+        },
+        "material": {
+          "name": "Material",
+          "description": "Updated filament material."
+        },
+        "friendly_name": {
+          "name": "Display Name",
+          "description": "Updated display name."
+        }
+      }
+    },
+    "remove_spool": {
+      "name": "Remove Spool",
+      "description": "Removes a spool from the inventory.",
+      "fields": {
+        "fingerprint": {
+          "name": "Fingerprint",
+          "description": "Spool identifier to remove (name_#COLORHEX)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_configured": {
+      "message": "Virtual AMS is not configured."
+    },
+    "not_loaded": {
+      "message": "Virtual AMS is not loaded."
+    },
+    "no_spool_data": {
+      "message": "No spool is loaded on the printer and no valid spool name/color was provided."
+    },
+    "invalid_color": {
+      "message": "Invalid color hex value '{color}'. Expected #RRGGBB or #RRGGBBAA format."
+    },
+    "no_fingerprint": {
+      "message": "No fingerprint was specified and no spool is currently loaded."
+    },
+    "no_update_fields": {
+      "message": "At least one field to update must be provided."
+    },
+    "spool_not_found": {
+      "message": "Spool '{fingerprint}' was not found in the inventory."
     }
   }
 }

@@ -16,7 +16,7 @@
 
 A Home Assistant custom integration that provides a virtual AMS (Automated Material System) experience for **Bambulab A1** and similar printers that don't have a physical AMS unit.
 
-Virtual AMS tracks your filament spool inventory, automatically deducts filament weight after each successful print, and includes a dedicated Lovelace card for managing your stock from the dashboard.
+Virtual AMS tracks your filament spool inventory, automatically deducts filament weight after each print (including proportional deduction on failed or cancelled prints), persists your inventory across Home Assistant restarts, and includes a dedicated Lovelace card for managing your stock from the dashboard.
 
 > **Requires** the [ha-bambulab](https://github.com/greghesp/ha-bambulab) integration to be installed and configured first — it provides the printer sensors that Virtual AMS reads.
 
@@ -24,7 +24,8 @@ Virtual AMS tracks your filament spool inventory, automatically deducts filament
 
 ## Features
 
-- **Automatic weight deduction** — filament usage is subtracted from the spool's remaining weight after every successful print
+- **Automatic weight deduction** — filament usage is subtracted from the spool's remaining weight after every successful print, with proportional deduction on failed or cancelled prints when a print progress sensor is configured
+- **Persistent storage** — spool inventory and remaining weights are stored in Home Assistant's `.storage` and preserved across restarts
 - **Lovelace card** — custom dashboard card included, auto-registered on setup (no manual resource configuration needed)
 - **Full inventory management** — register, update and remove spools via HA services or directly from the card
 - **Active spool tracking** — see at a glance which spool is loaded and how much filament remains
@@ -32,7 +33,7 @@ Virtual AMS tracks your filament spool inventory, automatically deducts filament
 
 ## Requirements
 
-- Home Assistant **2026.4** or newer
+- Home Assistant **2026.12.2** or newer
 - [ha-bambulab](https://github.com/greghesp/ha-bambulab) integration (provides the printer sensors)
 - [HACS](https://hacs.xyz) (recommended for installation)
 
@@ -112,7 +113,6 @@ Registers a new spool or overwrites an existing one. If `name` and `color_hex` a
 
 | Field | Required | Default | Description |
 |---|---|---|---|
-| `fingerprint` | No | auto | Spool identifier (`name_#COLORHEX`). Auto-detected if omitted. |
 | `name` | No | auto | Raw spool name (e.g. `Bambu PLA Basic`). |
 | `color_hex` | No | auto | Color in `#RRGGBBAA` format. |
 | `material` | No | | Filament material (e.g. `PLA`, `PETG`). |
@@ -146,7 +146,8 @@ Removes a spool from the inventory.
 
 | Entity | State | Key Attributes |
 |---|---|---|
-| `sensor.virtual_ams_active_spool` | Display name of the loaded spool | `fingerprint`, `name`, `color_hex`, `material`, `weight`, `initial_weight`, `in_inventory` |
+| `sensor.virtual_ams_active_spool` | Display name of the loaded spool | `fingerprint`, `name`, `color_hex`, `friendly_color`, `display_name`, `material`, `weight`, `initial_weight`, `in_inventory`, `last_used` |
+| `sensor.virtual_ams_active_spool_weight` | Remaining weight of the active spool (`g`) | — |
 | `sensor.virtual_ams_inventory` | Count of spools in inventory | `spools` — full inventory dict keyed by fingerprint |
 
 ---
@@ -156,6 +157,20 @@ Removes a spool from the inventory.
 Each spool is identified by a **fingerprint** in the format `{name}_{#COLORHEX}`, for example `Bambu PLA Basic_#FFFFFFFF`. This is derived automatically from the spool sensor's `name` and `color` attributes.
 
 **Known limitation**: two physical spools of the same manufacturer, material, and color share the same fingerprint and cannot be tracked separately.
+
+---
+
+## Removal
+
+To remove Virtual AMS from Home Assistant:
+
+1. Go to **Settings → Devices & Services → Virtual AMS**
+2. Click the three-dot menu on the integration entry and select **Delete**
+3. If installed via HACS, open **HACS**, find **Virtual AMS**, click the three-dot menu, and select **Remove**, then **restart Home Assistant**
+4. If installed manually, delete the `config/custom_components/virtual_ams/` directory and **restart Home Assistant**
+
+> [!NOTE]
+> Your spool inventory stored in `.storage/virtual_ams` is preserved when removing the config entry so you do not lose your data if you reinstall or reconfigure. You can also export your inventory at any time via **Download diagnostics** on the integration page.
 
 ---
 

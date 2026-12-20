@@ -1,8 +1,5 @@
 """Lovelace card registration for Virtual AMS."""
 
-from __future__ import annotations
-
-import json
 import pathlib
 from typing import TYPE_CHECKING
 
@@ -16,21 +13,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-_MANIFEST_PATH = pathlib.Path(__file__).parent.parent / "manifest.json"
-
-
-def _read_manifest_version() -> str:
-    """Read integration version from manifest.json for card cache busting."""
-    try:
-        manifest = json.loads(_MANIFEST_PATH.read_text(encoding="utf-8"))
-        return str(manifest.get("version", "0.0.0"))
-    except OSError, ValueError:
-        return "0.0.0"
-
-
-_CARD_VERSION = _read_manifest_version()
 _CARD_URL = f"{CARD_URL_BASE}/{CARD_FILENAME}"
-_CARD_URL_VERSIONED = f"{_CARD_URL}?v={_CARD_VERSION}"
 _CARD_PATH = pathlib.Path(__file__).parent / CARD_FILENAME
 _MAX_LOVELACE_RETRIES = 12
 
@@ -43,9 +26,11 @@ class VirtualAmsCardRegistration:
     users don't need to add the resource URL manually.
     """
 
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize with the HomeAssistant instance."""
+    def __init__(self, hass: HomeAssistant, version: str) -> None:
+        """Initialize with the HomeAssistant instance and integration version."""
         self.hass = hass
+        self._version = version
+        self._card_url_versioned = f"{_CARD_URL}?v={version}"
         self._unsub_retry: Callable[[], None] | None = None
 
     def cancel_retry(self) -> None:
@@ -103,15 +88,14 @@ class VirtualAmsCardRegistration:
 
     async def _async_register_static_path(self) -> None:
         """Register /virtual_ams/virtual-ams-card.js as a static HTTP path."""
-        if not _CARD_PATH.exists():
-            LOGGER.warning("Card file not found: %s", _CARD_PATH)
+        if self.hass.http is None:
             return
         # Guard: only register once per HA instance, not once per config entry.
         if f"{DOMAIN}_card_path" in self.hass.data:
             return
         try:
             await self.hass.http.async_register_static_paths(
-                [StaticPathConfig(_CARD_URL, str(_CARD_PATH), cache_headers=False)]
+                [StaticPathConfig(_CARD_URL, str(_CARD_PATH), cache_headers=True)]
             )
             self.hass.data[f"{DOMAIN}_card_path"] = True
             LOGGER.debug("Registered static path %s -> %s", _CARD_URL, _CARD_PATH)
@@ -146,19 +130,21 @@ class VirtualAmsCardRegistration:
         """Add or update the card URL in Lovelace resources."""
         for res in resources.async_items():
             if res["url"].split("?")[0] == _CARD_URL:
-                if res["url"] == _CARD_URL_VERSIONED:
+                if res["url"] == self._card_url_versioned:
                     LOGGER.debug(
-                        "Lovelace resource already up to date (%s)", _CARD_VERSION
+                        "Lovelace resource already up to date (%s)", self._version
                     )
                 else:
                     await resources.async_update_item(
                         res["id"],
-                        {"res_type": "module", "url": _CARD_URL_VERSIONED},
+                        {"res_type": "module", "url": self._card_url_versioned},
                     )
-                    LOGGER.debug("Updated Lovelace resource to %s", _CARD_URL_VERSIONED)
+                    LOGGER.debug(
+                        "Updated Lovelace resource to %s", self._card_url_versioned
+                    )
                 return
 
         await resources.async_create_item(
-            {"res_type": "module", "url": _CARD_URL_VERSIONED}
+            {"res_type": "module", "url": self._card_url_versioned}
         )
-        LOGGER.debug("Registered Lovelace resource %s", _CARD_URL_VERSIONED)
+        LOGGER.debug("Registered Lovelace resource %s", self._card_url_versioned)

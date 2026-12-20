@@ -9,6 +9,7 @@ select = [
 
 ignore = [
     "ANN401", # Dynamically typed expressions (typing.Any) are disallowed
+    "CPY", # flake8-copyright - not required in HA custom integrations
     "D203", # no-blank-line-before-class (incompatible with formatter)
     "D212", # multi-line-summary-first-line (incompatible with formatter)
     "COM812", # incompatible with formatter
@@ -26,4 +27,6 @@ keep-runtime-typing = true
 max-complexity = 25
 
 [lint.per-file-ignores]
-"tests/*" = ["S101"]
+"tests/**" = [
+    "S101", # Use of assert is standard in pytest suites
+]

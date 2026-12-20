@@ -1,7 +1,6 @@
-"""Constants for virtual_ams."""
+"""Constants and helpers for virtual_ams."""
 
-from __future__ import annotations
-
+import re
 from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
@@ -21,14 +20,13 @@ PRINT_STATUS_RUNNING = "running"
 PRINT_STATUS_PAUSE = "pause"
 PRINT_STATUS_FINISH = "finish"
 PRINT_STATUS_FAILED = "failed"
+PRINT_STATUS_IDLE = "idle"
 PRINT_STATUS_RESET_STATES = frozenset({"prepare", "slicing", "init"})
-
-# Legacy stage values (ha-bambulab current_stage) kept for backward compatibility
-PRINT_STATE_PRINTING = "printing"
-PRINT_STATE_IDLE = "idle"
+ACTIVE_PRINT_STATUSES = frozenset({PRINT_STATUS_RUNNING, PRINT_STATUS_PAUSE})
 
 STORAGE_KEY = DOMAIN
 STORAGE_VERSION = 1
+STORAGE_MINOR_VERSION = 2
 
 # Spool data attribute keys
 ATTR_FINGERPRINT = "fingerprint"
@@ -45,6 +43,25 @@ ATTR_INITIAL_WEIGHT = "initial_weight"
 ATTR_IN_INVENTORY = "in_inventory"
 ATTR_LAST_USED = "last_used"
 ATTR_SPOOLS = "spools"
+
+_HEX_RGB_LEN = 7
+_COLOR_HEX_RE = re.compile(r"^#[0-9A-F]{8}$")
+
+
+def normalize_color(raw: str) -> str:
+    """Normalize a color value to uppercase #RRGGBBAA format."""
+    color = raw.strip().upper()
+    if not color.startswith("#"):
+        color = "#" + color
+    if len(color) == _HEX_RGB_LEN:
+        color += "FF"
+    return color
+
+
+def is_valid_color_hex(color_hex: str) -> bool:
+    """Return True if color_hex normalizes to a valid #RRGGBBAA hex string."""
+    return bool(_COLOR_HEX_RE.match(normalize_color(color_hex)))
+
 
 # Bambulab color map: normalized hex (with #, uppercase, RRGGBBAA) -> friendly name
 COLOR_MAP: dict[str, str] = {

@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "sensor": {
+      "active_spool": {
+        "default": "mdi:printer-3d-nozzle"
+      },
+      "active_spool_weight": {
+        "default": "mdi:weight-gram"
+      },
+      "inventory": {
+        "default": "mdi:package-variant"
+      }
+    }
+  },
+  "services": {
+    "register_spool": {
+      "service": "mdi:plus-circle-outline"
+    },
+    "update_spool": {
+      "service": "mdi:pencil-outline"
+    },
+    "remove_spool": {
+      "service": "mdi:delete-outline"
+    }
+  }
+}

@@ -1,9 +1,9 @@
 {
-    "recommendations": [
-        "charliermarsh.ruff",
-        "github.vscode-pull-request-github",
-        "ms-python.python",
-        "ms-python.vscode-pylance",
-        "ryanluker.vscode-coverage-gutters"
-    ]
+  "recommendations": [
+    "charliermarsh.ruff",
+    "github.vscode-pull-request-github",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ryanluker.vscode-coverage-gutters"
+  ]
 }
