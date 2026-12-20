@@ -6,7 +6,9 @@ repos:
       - id: check-yaml           # validates all .yaml/.yml files (workflows, dependabot)
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
+        exclude: ^CHANGELOG\.md$
       - id: end-of-file-fixer
+        exclude: ^CHANGELOG\.md$
       - id: check-merge-conflict
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
