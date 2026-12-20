@@ -10,12 +10,20 @@ DOMAIN = "virtual_ams"
 
 CARD_URL_BASE = f"/{DOMAIN}"
 CARD_FILENAME = "virtual-ams-card.js"
-CARD_VERSION = "0.2.0"
 
 CONF_SPOOL_SENSOR = "spool_sensor"
 CONF_PRINT_STATE_SENSOR = "print_state_sensor"
 CONF_PRINT_WEIGHT_SENSOR = "print_weight_sensor"
+CONF_PRINT_PROGRESS_SENSOR = "print_progress_sensor"
 
+# Print status values (ha-bambulab print_status / gcode_state.lower())
+PRINT_STATUS_RUNNING = "running"
+PRINT_STATUS_PAUSE = "pause"
+PRINT_STATUS_FINISH = "finish"
+PRINT_STATUS_FAILED = "failed"
+PRINT_STATUS_RESET_STATES = frozenset({"prepare", "slicing", "init"})
+
+# Legacy stage values (ha-bambulab current_stage) kept for backward compatibility
 PRINT_STATE_PRINTING = "printing"
 PRINT_STATE_IDLE = "idle"
 
@@ -69,6 +77,7 @@ COLOR_MAP: dict[str, str] = {
     "#E4BD68FF": "Gold",
     "#3F8E43FF": "Mistletoe Green",
     "#C12E1FFF": "Red",
+    "#C12E1EFF": "Red",
     "#5E43B7FF": "Purple",
     "#F7E6DEFF": "Beige",
     "#F55A74FF": "Pink",
@@ -83,6 +92,7 @@ COLOR_MAP: dict[str, str] = {
     "#0086D6FF": "Cyan",
     "#5B6579FF": "Blue Grey",
     "#A6A9AAFF": "Silver",
+    "#A7A9AAFF": "Silver",
     "#FF6A13FF": "Orange",
     "#BECF00FF": "Bright Green",
     "#9D432CFF": "Brown",
@@ -101,4 +111,5 @@ COLOR_MAP: dict[str, str] = {
     "#FF911AFF": "Translucent Orange",
     "#D6ABFFFF": "Translucent Purple",
     "#F9C1BDFF": "Translucent Pink",
+    "#174B35FF": "Forest Green",
 }

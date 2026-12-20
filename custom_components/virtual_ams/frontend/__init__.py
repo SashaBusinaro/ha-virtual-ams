@@ -2,20 +2,37 @@
 
 from __future__ import annotations
 
+import json
 import pathlib
 from typing import TYPE_CHECKING
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers.event import async_call_later
 
-from ..const import CARD_FILENAME, CARD_URL_BASE, CARD_VERSION, DOMAIN, LOGGER
+from ..const import CARD_FILENAME, CARD_URL_BASE, DOMAIN, LOGGER
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
 
+_MANIFEST_PATH = pathlib.Path(__file__).parent.parent / "manifest.json"
+
+
+def _read_manifest_version() -> str:
+    """Read integration version from manifest.json for card cache busting."""
+    try:
+        manifest = json.loads(_MANIFEST_PATH.read_text(encoding="utf-8"))
+        return str(manifest.get("version", "0.0.0"))
+    except OSError, ValueError:
+        return "0.0.0"
+
+
+_CARD_VERSION = _read_manifest_version()
 _CARD_URL = f"{CARD_URL_BASE}/{CARD_FILENAME}"
-_CARD_URL_VERSIONED = f"{_CARD_URL}?v={CARD_VERSION}"
+_CARD_URL_VERSIONED = f"{_CARD_URL}?v={_CARD_VERSION}"
 _CARD_PATH = pathlib.Path(__file__).parent / CARD_FILENAME
+_MAX_LOVELACE_RETRIES = 12
 
 
 class VirtualAmsCardRegistration:
@@ -29,6 +46,13 @@ class VirtualAmsCardRegistration:
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize with the HomeAssistant instance."""
         self.hass = hass
+        self._unsub_retry: Callable[[], None] | None = None
+
+    def cancel_retry(self) -> None:
+        """Cancel any pending Lovelace resource registration retry."""
+        if self._unsub_retry is not None:
+            self._unsub_retry()
+            self._unsub_retry = None
 
     @property
     def _lovelace(self) -> object | None:
@@ -96,12 +120,23 @@ class VirtualAmsCardRegistration:
 
     async def _async_wait_for_lovelace_resources(self) -> None:
         """Wait until Lovelace resources are loaded, then register the card."""
+        attempts = 0
 
         async def _try(_now: object) -> None:
+            nonlocal attempts
+            self._unsub_retry = None
             resources = self.lovelace_resources
             if resources is None or not resources.loaded:
+                attempts += 1
+                if attempts > _MAX_LOVELACE_RETRIES:
+                    LOGGER.warning(
+                        "Lovelace resources not ready after %d attempts; "
+                        "skipping automatic card registration",
+                        _MAX_LOVELACE_RETRIES,
+                    )
+                    return
                 LOGGER.debug("Lovelace resources not ready, retrying in 5 s")
-                async_call_later(self.hass, 5, _try)
+                self._unsub_retry = async_call_later(self.hass, 5, _try)
                 return
             await self._async_register_lovelace_resource(resources)
 
@@ -113,7 +148,7 @@ class VirtualAmsCardRegistration:
             if res["url"].split("?")[0] == _CARD_URL:
                 if res["url"] == _CARD_URL_VERSIONED:
                     LOGGER.debug(
-                        "Lovelace resource already up to date (%s)", CARD_VERSION
+                        "Lovelace resource already up to date (%s)", _CARD_VERSION
                     )
                 else:
                     await resources.async_update_item(

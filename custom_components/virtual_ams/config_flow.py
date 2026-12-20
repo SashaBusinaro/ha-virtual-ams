@@ -9,6 +9,7 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 
 from .const import (
+    CONF_PRINT_PROGRESS_SENSOR,
     CONF_PRINT_STATE_SENSOR,
     CONF_PRINT_WEIGHT_SENSOR,
     CONF_SPOOL_SENSOR,
@@ -30,6 +31,12 @@ def _user_schema(user_input: dict | None = None) -> vol.Schema:
             vol.Required(
                 CONF_PRINT_WEIGHT_SENSOR,
                 default=defaults.get(CONF_PRINT_WEIGHT_SENSOR),
+            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+            vol.Optional(
+                CONF_PRINT_PROGRESS_SENSOR,
+                description={
+                    "suggested_value": defaults.get(CONF_PRINT_PROGRESS_SENSOR)
+                },
             ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
         }
     )

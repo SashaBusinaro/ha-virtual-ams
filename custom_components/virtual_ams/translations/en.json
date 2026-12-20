@@ -6,13 +6,15 @@
         "description": "Connect your Bambulab printer sensors. These are provided by the ha-bambulab integration.",
         "data": {
           "spool_sensor": "Spool sensor",
-          "print_state_sensor": "Print state sensor",
-          "print_weight_sensor": "Print weight sensor"
+          "print_state_sensor": "Print status sensor",
+          "print_weight_sensor": "Print weight sensor",
+          "print_progress_sensor": "Print progress sensor (optional)"
         },
         "data_description": {
           "spool_sensor": "Entity that reports the currently loaded spool (name, color, material).",
-          "print_state_sensor": "Entity that reports the print phase (printing / idle).",
-          "print_weight_sensor": "Entity that reports the weight of the last print in grams."
+          "print_state_sensor": "Entity that reports the print status (running / finish / failed).",
+          "print_weight_sensor": "Entity that reports the weight of the print in grams.",
+          "print_progress_sensor": "Optional progress percentage sensor used for proportional deduction when a print fails or is cancelled."
         }
       },
       "reconfigure": {
@@ -20,8 +22,15 @@
         "description": "Update the sensor entities used by Virtual AMS.",
         "data": {
           "spool_sensor": "Spool sensor",
-          "print_state_sensor": "Print state sensor",
-          "print_weight_sensor": "Print weight sensor"
+          "print_state_sensor": "Print status sensor",
+          "print_weight_sensor": "Print weight sensor",
+          "print_progress_sensor": "Print progress sensor (optional)"
+        },
+        "data_description": {
+          "spool_sensor": "Entity that reports the currently loaded spool (name, color, material).",
+          "print_state_sensor": "Entity that reports the print status (running / finish / failed).",
+          "print_weight_sensor": "Entity that reports the weight of the print in grams.",
+          "print_progress_sensor": "Optional progress percentage sensor used for proportional deduction when a print fails or is cancelled."
         }
       }
     },

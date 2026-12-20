@@ -33,12 +33,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: VirtualAmsConfigEntry) -
     """Set up a Virtual AMS config entry."""
     coordinator = VirtualAmsCoordinator(hass, entry)
     await coordinator.async_setup()
-    entry.runtime_data = VirtualAmsData(coordinator=coordinator)
+    cards = VirtualAmsCardRegistration(hass)
+    entry.runtime_data = VirtualAmsData(coordinator=coordinator, cards=cards)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
-    cards = VirtualAmsCardRegistration(hass)
     await cards.async_register()
 
     return True
@@ -47,11 +47,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: VirtualAmsConfigEntry) -
 async def async_unload_entry(hass: HomeAssistant, entry: VirtualAmsConfigEntry) -> bool:
     """Unload a Virtual AMS config entry."""
     entry.runtime_data.coordinator.teardown()
-
-    cards = VirtualAmsCardRegistration(hass)
-    await cards.async_unregister()
+    entry.runtime_data.cards.cancel_retry()
 
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(
+    hass: HomeAssistant, _entry: VirtualAmsConfigEntry
+) -> None:
+    """Remove the Lovelace resource when the integration is permanently removed."""
+    if not hass.config_entries.async_entries(DOMAIN):
+        cards = VirtualAmsCardRegistration(hass)
+        await cards.async_unregister()
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: VirtualAmsConfigEntry) -> None:

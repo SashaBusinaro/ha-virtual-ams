@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 
 from ..const import (
@@ -75,7 +76,11 @@ def _get_coordinator(hass: HomeAssistant) -> VirtualAmsCoordinator:
     if not entries:
         msg = "Virtual AMS is not configured"
         raise HomeAssistantError(msg)
-    return entries[0].runtime_data.coordinator
+    entry = entries[0]
+    if entry.state is not ConfigEntryState.LOADED or not entry.runtime_data:
+        msg = "Virtual AMS is not loaded"
+        raise HomeAssistantError(msg)
+    return entry.runtime_data.coordinator
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:

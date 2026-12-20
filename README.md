@@ -79,13 +79,14 @@ If you prefer not to use HACS:
 
 1. Go to **Settings → Devices & Services**
 2. Click **"+ Add Integration"** and search for **Virtual AMS**
-3. Select the three sensors provided by ha-bambulab for your printer:
+3. Select the sensors provided by ha-bambulab for your printer:
 
    | Field | Example (A1) | Description |
    |---|---|---|
    | **Spool sensor** | `sensor.a1_external_spool` | Reports the loaded filament (name, color, material) |
-   | **Print state sensor** | `sensor.a1_current_stage` | Reports the current print phase (`printing` / `idle`) |
-   | **Print weight sensor** | `sensor.a1_print_weight` | Reports filament used in grams for the last print |
+   | **Print status sensor** | `sensor.a1_print_status` | Reports the print status (`running` / `finish` / `failed`) |
+   | **Print weight sensor** | `sensor.a1_print_weight` | Reports filament used in grams for the print |
+   | **Print progress sensor** *(optional)* | `sensor.a1_print_progress` | Used for proportional weight deduction on failed or cancelled prints |
 
 4. Click **Submit**. The Lovelace card is registered automatically.
 

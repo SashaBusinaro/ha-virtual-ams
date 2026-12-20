@@ -6,13 +6,15 @@
         "description": "Collega i sensori della tua stampante Bambulab. Questi sono forniti dall'integrazione ha-bambulab.",
         "data": {
           "spool_sensor": "Sensore bobina",
-          "print_state_sensor": "Sensore fase di stampa",
-          "print_weight_sensor": "Sensore peso di stampa"
+          "print_state_sensor": "Sensore stato di stampa",
+          "print_weight_sensor": "Sensore peso di stampa",
+          "print_progress_sensor": "Sensore progresso di stampa (opzionale)"
         },
         "data_description": {
           "spool_sensor": "Entità che riporta la bobina caricata (nome, colore, materiale).",
-          "print_state_sensor": "Entità che riporta la fase di stampa (printing / idle).",
-          "print_weight_sensor": "Entità che riporta il peso dell'ultima stampa in grammi."
+          "print_state_sensor": "Entità che riporta lo stato di stampa (running / finish / failed).",
+          "print_weight_sensor": "Entità che riporta il peso della stampa in grammi.",
+          "print_progress_sensor": "Sensore opzionale di avanzamento (%) usato per la deduzione proporzionale in caso di stampa fallita o annullata."
         }
       },
       "reconfigure": {
@@ -20,8 +22,15 @@
         "description": "Aggiorna le entità sensore utilizzate da Virtual AMS.",
         "data": {
           "spool_sensor": "Sensore bobina",
-          "print_state_sensor": "Sensore fase di stampa",
-          "print_weight_sensor": "Sensore peso di stampa"
+          "print_state_sensor": "Sensore stato di stampa",
+          "print_weight_sensor": "Sensore peso di stampa",
+          "print_progress_sensor": "Sensore progresso di stampa (opzionale)"
+        },
+        "data_description": {
+          "spool_sensor": "Entità che riporta la bobina caricata (nome, colore, materiale).",
+          "print_state_sensor": "Entità che riporta lo stato di stampa (running / finish / failed).",
+          "print_weight_sensor": "Entità che riporta il peso della stampa in grammi.",
+          "print_progress_sensor": "Sensore opzionale di avanzamento (%) usato per la deduzione proporzionale in caso di stampa fallita o annullata."
         }
       }
     },

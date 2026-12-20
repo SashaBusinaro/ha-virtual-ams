@@ -323,7 +323,10 @@ class VirtualAmsCard extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = config;
+    this._config = config || {};
+    if (this._hass) {
+      this._render();
+    }
   }
 
   getCardSize() { return 4; }
@@ -436,8 +439,14 @@ class VirtualAmsCard extends HTMLElement {
 
     const active = this._getActiveSpool();
     const inventory = this._getInventory();
-    const inventoryList = Object.values(inventory);
     const activeFingerprint = active?.fingerprint;
+    const inventoryList = Object.values(inventory).sort((a, b) => {
+      if (a.fingerprint === activeFingerprint) return -1;
+      if (b.fingerprint === activeFingerprint) return 1;
+      const nameA = (a.friendly_name || a.name || "").toLowerCase();
+      const nameB = (b.friendly_name || b.name || "").toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
 
     const root = this.shadowRoot;
     root.innerHTML = `<style>${STYLES}</style>${this._buildHtml(active, inventoryList, activeFingerprint)}`;
@@ -530,9 +539,14 @@ class VirtualAmsCard extends HTMLElement {
     const fd = this._formData;
     const name = fd.name ?? spool?.name ?? "";
     const material = fd.material ?? spool?.material ?? "";
-    const weight = fd.weight ?? (isEdit ? (spool?.weight || 1000) : (spool?.in_inventory ? spool?.weight || 1000 : 1000));
-    const initialWeight = fd.initialWeight ?? (spool?.initial_weight || 1000);
-    const friendlyName = fd.friendlyName ?? (isEdit ? (spool?.friendly_name ?? "") : "");
+    const weight =
+      fd.weight ??
+      (isEdit
+        ? (spool?.weight ?? 1000)
+        : (spool?.in_inventory ? (spool?.weight ?? 1000) : 1000));
+    const initialWeight = fd.initialWeight ?? (spool?.initial_weight ?? 1000);
+    const friendlyName =
+      fd.friendlyName ?? (isEdit ? (spool?.friendly_name ?? "") : "");
     const colorHex = spool?.color_hex ?? "";
     const colorRgba = hexToRgba(colorHex);
 
@@ -550,15 +564,13 @@ class VirtualAmsCard extends HTMLElement {
           </div>
           <div class="form-group">
             <label class="form-label">${this._t("weight_label")}</label>
-            <input class="form-input" type="number" id="f-weight" value="${weight}" min="0" max="9999" step="1">
+            <input class="form-input" type="number" id="f-weight" value="${weight}" min="0" max="9999" step="0.1">
           </div>
-          ${!isEdit ? `
           <div class="form-group">
             <label class="form-label">${this._t("initial_weight_label")}</label>
             <input class="form-input" type="number" id="f-initial-weight" value="${initialWeight}" min="0" max="9999" step="1">
           </div>
-          ` : ""}
-          <div class="form-group ${!isEdit ? "" : "full"}">
+          <div class="form-group">
             <label class="form-label">${this._t("friendly_name_label")}</label>
             <input class="form-input" id="f-friendly-name" value="${this._esc(String(friendlyName))}" placeholder="${this._t("friendly_name_placeholder")}">
           </div>
@@ -609,8 +621,14 @@ class VirtualAmsCard extends HTMLElement {
     const root = this.shadowRoot;
 
     root.getElementById("btn-open-register")?.addEventListener("click", () => {
-      this._formMode = "register";
-      this._editFingerprint = null;
+      const active = this._getActiveSpool();
+      if (active?.in_inventory && active?.fingerprint) {
+        this._formMode = "edit";
+        this._editFingerprint = active.fingerprint;
+      } else {
+        this._formMode = "register";
+        this._editFingerprint = null;
+      }
       this._formData = {};
       this._render();
     });
@@ -654,23 +672,38 @@ class VirtualAmsCard extends HTMLElement {
   async _handleSave() {
     const root = this.shadowRoot;
     const material = root.getElementById("f-material")?.value?.trim() || "";
-    const weight = parseFloat(root.getElementById("f-weight")?.value || "1000");
-    const friendlyName = root.getElementById("f-friendly-name")?.value?.trim() || undefined;
+    const rawWeight = root.getElementById("f-weight")?.value;
+    const weight = parseFloat(rawWeight !== "" && rawWeight != null ? rawWeight : "1000");
+    if (Number.isNaN(weight) || weight < 0) return;
+    const rawInitial = root.getElementById("f-initial-weight")?.value;
+    const initialWeight = parseFloat(
+      rawInitial !== "" && rawInitial != null ? rawInitial : String(weight)
+    );
+    if (Number.isNaN(initialWeight) || initialWeight < 0) return;
+    const friendlyName = root.getElementById("f-friendly-name")?.value?.trim() || "";
 
+    let ok = false;
     if (this._formMode === "edit" && this._editFingerprint) {
-      const payload = { fingerprint: this._editFingerprint, weight, material };
-      if (friendlyName) payload.friendly_name = friendlyName;
-      await this._callService("update_spool", payload);
+      const payload = {
+        fingerprint: this._editFingerprint,
+        weight,
+        initial_weight: initialWeight,
+        material,
+        friendly_name: friendlyName,
+      };
+      ok = await this._callService("update_spool", payload);
     } else {
-      const initialWeight = parseFloat(root.getElementById("f-initial-weight")?.value || String(weight));
       const payload = { material, weight, initial_weight: initialWeight };
       if (friendlyName) payload.friendly_name = friendlyName;
-      await this._callService("register_spool", payload);
+      ok = await this._callService("register_spool", payload);
     }
 
-    this._formMode = null;
-    this._editFingerprint = null;
-    this._formData = {};
+    if (ok) {
+      this._formMode = null;
+      this._editFingerprint = null;
+      this._formData = {};
+      this._render();
+    }
   }
 
   async _handleDelete(fingerprint) {
@@ -689,6 +722,7 @@ class VirtualAmsCard extends HTMLElement {
   async _callService(service, data) {
     try {
       await this._hass.callService(_DOMAIN, service, data);
+      return true;
     } catch (err) {
       console.error(`${_DOMAIN}.${service} failed:`, err);
       const lang = (this._hass?.locale?.language || "en").split("-")[0];
@@ -697,6 +731,7 @@ class VirtualAmsCard extends HTMLElement {
         ? dict.error_msg(err.message || err)
         : TRANSLATIONS.en.error_msg(err.message || err);
       alert(errMsg);
+      return false;
     }
   }
 

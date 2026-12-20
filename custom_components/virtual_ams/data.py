@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 
 if TYPE_CHECKING:
     from .coordinator import VirtualAmsCoordinator
+    from .frontend import VirtualAmsCardRegistration
 
 type VirtualAmsConfigEntry = ConfigEntry[VirtualAmsData]
 
@@ -18,6 +19,7 @@ class VirtualAmsData:
     """Runtime data attached to each Virtual AMS config entry."""
 
     coordinator: VirtualAmsCoordinator
+    cards: VirtualAmsCardRegistration
 
 
 @dataclass
