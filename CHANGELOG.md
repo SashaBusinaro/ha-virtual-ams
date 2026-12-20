@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/SashaBusinaro/ha-virtual-ams/compare/v1.0.0...v1.1.0) (2026-12-20)
+
+
+### Features
+
+* add proportional deduction on failed prints and harden spool/card logic ([0962d78](https://github.com/SashaBusinaro/ha-virtual-ams/commit/0962d78e79f567d4105e8e7a5166aa7d23324f70))
+
 ## [1.0.0] - 2026-05-19
 
 ### Features
