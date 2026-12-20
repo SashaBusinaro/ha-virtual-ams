@@ -11,8 +11,23 @@ from datetime import UTC, datetime
 from typing import Any
 
 
+def _install_voluptuous_stub() -> None:
+    """Install a minimal voluptuous stub when voluptuous is not installed."""
+    if "voluptuous" in sys.modules:
+        return
+    vol = types.ModuleType("voluptuous")
+    vol.Schema = lambda s: s
+    vol.Optional = lambda k, **_kw: k
+    vol.Required = lambda k, **_kw: k
+    vol.All = lambda *args: args
+    vol.Coerce = lambda t: t
+    vol.Range = lambda **_kw: None
+    sys.modules["voluptuous"] = vol
+
+
 def _install_ha_stubs() -> None:
     """Install minimal Home Assistant module stubs for standalone unit testing."""
+    _install_voluptuous_stub()
     if "homeassistant" in sys.modules:
         return
 
@@ -62,8 +77,8 @@ def _install_ha_stubs() -> None:
     dispatcher.async_dispatcher_connect = lambda _hass, _signal, _cb: lambda: None
 
     event_mod = types.ModuleType("homeassistant.helpers.event")
-    event_mod.async_track_state_change_event = (
-        lambda _hass, _entities, _cb: lambda: None
+    event_mod.async_track_state_change_event = lambda _hass, _entities, _cb: (
+        lambda: None
     )
     event_mod.async_call_later = lambda _hass, _delay, _cb: lambda: None
 
@@ -93,16 +108,6 @@ def _install_ha_stubs() -> None:
     components = types.ModuleType("homeassistant.components")
     http = types.ModuleType("homeassistant.components.http")
     http.StaticPathConfig = dict
-
-    if "voluptuous" not in sys.modules:
-        vol = types.ModuleType("voluptuous")
-        vol.Schema = lambda s: s
-        vol.Optional = lambda k, **_kw: k
-        vol.Required = lambda k, **_kw: k
-        vol.All = lambda *args: args
-        vol.Coerce = lambda t: t
-        vol.Range = lambda **_kw: None
-        sys.modules["voluptuous"] = vol
 
     for name, mod in {
         "homeassistant": ha,
