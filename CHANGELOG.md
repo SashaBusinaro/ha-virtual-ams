@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0](https://github.com/SashaBusinaro/ha-virtual-ams/compare/v1.1.0...v2.0.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* 
+
+### Features
+
+* modernize integration to HA 2026.12 standards and harden persistent storage ([14502f6](https://github.com/SashaBusinaro/ha-virtual-ams/commit/14502f6094597c81b070fad23b362b761b6e2bb4))
+
+
+### Bug Fixes
+
+* remove single quotes around translation placeholders for hassfest ([3a67941](https://github.com/SashaBusinaro/ha-virtual-ams/commit/3a67941cc42ce48c7bd6779be79b5edc03d83fca))
+
 ## [1.1.0](https://github.com/SashaBusinaro/ha-virtual-ams/compare/v1.0.0...v1.1.0) (2026-12-20)
 
 
